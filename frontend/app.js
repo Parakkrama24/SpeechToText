@@ -67,6 +67,26 @@ function streamChunks(socket, wav) {
   }, CHUNK_MS / 2);
 }
 
+// One paragraph per phrase. A partial result is later replaced by the final one.
+function showPhrase(message) {
+  let line = $(`phrase-${message.phrase}`);
+  if (!line) {
+    line = document.createElement("p");
+    line.id = `phrase-${message.phrase}`;
+    $("transcript").append(line);
+  }
+  line.className = message.type; // "partial" or "final"
+  line.textContent = message.text; // textContent never runs text as HTML
+}
+
+function showLatency(message) {
+  const parts = [`Language: ${message.language}`];
+  if (message.firstTextMs !== null) parts.push(`First text: ${message.firstTextMs} ms`);
+  if (message.type === "final") parts.push(`Final latency: ${message.latencyMs} ms`);
+  parts.push(`Model time: ${message.processingMs} ms`);
+  $("latency").textContent = parts.join(" · ");
+}
+
 function startCall(wav) {
   const protocol = location.protocol === "https:" ? "wss" : "ws";
   const socket = new WebSocket(`${protocol}://${location.host}/ws`);
@@ -81,13 +101,12 @@ function startCall(wav) {
     const message = JSON.parse(event.data);
     if (message.type === "ready") {
       streamChunks(socket, wav);
-    } else if (message.type === "final") {
-      $("transcript").textContent = message.text;
-      $("latency").textContent =
-        `Language: ${message.language} · Processing time: ${message.processingMs} ms`;
+    } else if (message.type === "partial" || message.type === "final") {
+      showPhrase(message);
+      showLatency(message);
     } else if (message.type === "done") {
       finished = true;
-      setStatus("Done");
+      setStatus($("transcript").childElementCount ? "Done" : "Done: no speech detected.");
     } else if (message.type === "error") {
       finished = true;
       setStatus(`Error: ${message.message}`, true);

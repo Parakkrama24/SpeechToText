@@ -1,7 +1,15 @@
-"""Web server: one WebSocket connection is one call leg."""
+"""Web server: one WebSocket connection is one call leg.
+
+Each call runs two tasks at the same time:
+  receive_audio  takes chunks from the browser and splits them into phrases
+  decode_audio   sends phrases to the model and returns text
+So audio keeps arriving while the model is busy.
+"""
+import asyncio
 import json
 import logging
 import time
+from collections import deque
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -22,6 +30,23 @@ class CallError(Exception):
         self.code = code
 
 
+class Call:
+    """State of one call leg, shared by its two tasks."""
+
+    def __init__(self):
+        self.segmenter = audio.Segmenter()
+        self.finished = deque()          # complete phrases waiting for the model
+        self.wake = asyncio.Event()      # tells the decoder there may be work
+        self.stopped = False             # the client has sent all its audio
+        self.received_bytes = 0
+        self.first_speech_at = None
+        self.first_text_ms = None        # first speech -> first text
+
+
+def elapsed_ms(since: float) -> int:
+    return round((time.perf_counter() - since) * 1000)
+
+
 def parse_json(text: str | None) -> dict:
     try:
         data = json.loads(text or "")
@@ -32,20 +57,86 @@ def parse_json(text: str | None) -> dict:
     return data
 
 
-async def receive_audio(ws: WebSocket) -> bytes:
-    """Collect binary chunks until the client says stop."""
-    pcm = bytearray()          # belongs to this call only
+async def receive_audio(ws: WebSocket, call: Call) -> None:
+    """Take binary chunks until the client says stop."""
     while True:
         message = await ws.receive()
         if message["type"] == "websocket.disconnect":
             raise WebSocketDisconnect(message.get("code", 1006))
         chunk = message.get("bytes")
-        if chunk is not None:
-            pcm.extend(chunk)
-            if len(pcm) > config.MAX_CALL_BYTES:
-                raise CallError("too_long", f"call is longer than {config.MAX_CALL_SECONDS} s")
-        elif parse_json(message.get("text")).get("type") == "stop":
-            return bytes(pcm)
+        if chunk is None:
+            if parse_json(message.get("text")).get("type") == "stop":
+                break
+            continue
+
+        if len(chunk) % 2:
+            raise CallError("bad_chunk", "a chunk must contain whole 16-bit samples")
+        call.received_bytes += len(chunk)
+        if call.received_bytes > config.MAX_CALL_BYTES:
+            raise CallError("too_long", f"call is longer than {config.MAX_CALL_SECONDS} s")
+
+        phrase = call.segmenter.add(chunk, time.perf_counter())
+        if phrase:
+            call.finished.append(phrase)
+        if call.first_speech_at is None and call.segmenter.current.speech_chunks:
+            call.first_speech_at = call.segmenter.current.last_speech_at
+        call.wake.set()
+
+    phrase = call.segmenter.close()      # whatever is left is the last phrase
+    if phrase:
+        call.finished.append(phrase)
+    call.stopped = True
+    call.wake.set()
+    if not call.received_bytes:
+        raise CallError("no_audio", "no audio was received")
+
+
+async def decode(pcm: bytes) -> tuple[str, str, int]:
+    """Return (language, text, processing time in ms)."""
+    began = time.perf_counter()
+    try:
+        language, text = await asr_client.transcribe(audio.pcm_to_wav(pcm))
+    except Exception:
+        log.exception("model call failed")      # full detail stays on the server
+        raise CallError("model_error", "speech model failed")
+    took = elapsed_ms(began)
+    log.info("model: %.1f s of audio took %d ms", len(pcm) / config.BYTES_PER_SECOND, took)
+    return language, text, took
+
+
+async def send_text(ws: WebSocket, call: Call, kind: str, number: int,
+                    result: tuple[str, str, int], **extra) -> None:
+    language, text, processing_ms = result
+    if call.first_text_ms is None and text and call.first_speech_at is not None:
+        call.first_text_ms = elapsed_ms(call.first_speech_at)
+    await ws.send_json({
+        "type": kind, "phrase": number, "text": text, "language": language,
+        "processingMs": processing_ms, "firstTextMs": call.first_text_ms, **extra,
+    })
+
+
+async def decode_audio(ws: WebSocket, call: Call) -> None:
+    """One model request at a time per call. Finished phrases go first."""
+    while True:
+        if call.finished:
+            phrase = call.finished.popleft()
+            result = await decode(bytes(phrase.pcm))
+            # Latency counts from the last speech, so it includes the pause wait.
+            await send_text(ws, call, "final", phrase.number, result,
+                            latencyMs=elapsed_ms(phrase.last_speech_at))
+        elif call.stopped:
+            return
+        elif call.segmenter.partial_due():
+            # If the model is slow, more audio piles up and we simply send
+            # fewer partials. Finals are never skipped.
+            phrase = call.segmenter.current
+            phrase.partial_bytes = len(phrase.pcm)
+            result = await decode(bytes(phrase.pcm))     # a copy of the audio so far
+            if phrase is call.segmenter.current:         # else the final replaces it
+                await send_text(ws, call, "partial", phrase.number, result)
+        else:
+            await call.wake.wait()
+            call.wake.clear()
 
 
 async def run_call(ws: WebSocket) -> None:
@@ -57,22 +148,26 @@ async def run_call(ws: WebSocket) -> None:
         raise CallError("bad_format", problem)
     await ws.send_json({"type": "ready"})
 
-    pcm = await receive_audio(ws)
-    if not pcm:
-        raise CallError("no_audio", "no audio was received")
-
-    began = time.perf_counter()
+    call = Call()
+    tasks = [
+        asyncio.create_task(receive_audio(ws, call)),
+        asyncio.create_task(decode_audio(ws, call)),
+    ]
     try:
-        language, text = await asr_client.transcribe(audio.pcm_to_wav(pcm))
-    except Exception:
-        log.exception("model call failed")      # full detail stays on the server
-        raise CallError("model_error", "speech model failed")
-    processing_ms = round((time.perf_counter() - began) * 1000)
+        # Wait for both to finish, but stop at once if either one fails.
+        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
+        for task in done:
+            task.result()                # re-raises the task's error, if any
+    finally:
+        for task in tasks:
+            task.cancel()                # no work is left running after a call
+        await asyncio.gather(*tasks, return_exceptions=True)
 
-    await ws.send_json(
-        {"type": "final", "text": text, "language": language, "processingMs": processing_ms}
-    )
-    await ws.send_json({"type": "done"})
+    await ws.send_json({
+        "type": "done",
+        "audioSeconds": round(call.received_bytes / config.BYTES_PER_SECOND, 2),
+        "firstTextMs": call.first_text_ms,
+    })
 
 
 @app.websocket("/ws")

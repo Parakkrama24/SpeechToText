@@ -158,8 +158,18 @@ Never cut: three-language demo, error handling, measured results, report, video.
 | `scripts/get_samples.py`, `.gitignore` | Done |
 | llama.cpp (build 12857) and Q8_0 model download | Done (1 December), model checksums verified |
 | Feasibility test (phase 1) | **Passed**: see below and `docs/results/feasibility.json` |
-| Basic pipeline (phase 2) with the real model | Server tested by script; browser test pending |
-| Live partials, latency display, benchmarks | Not started |
+| Basic pipeline (phase 2) with the real model | Done, browser test passed with `en_1.wav` |
+| Live partials, pause detection, latency (phase 3) | Built and tested by script; browser check pending |
+| Benchmarks and load test | Not started |
+
+### Phase 3 observations (for the report)
+- The pause threshold adapts to call volume, because sample loudness differs by about 100 times.
+- Pause is set to 0.7 s (the plan said about 0.5 s). Chinese clips split into two phrases.
+- The first partial is sometimes wrong, even in the wrong language, probably from faint noise plus very short speech.
+- Final latency in one real-time run of 9 clips: 1.4 to 4.1 s, with one outlier of 14.2 s. Three repeats of that clip gave 2.7 to 4.6 s.
+- Free RAM was only 0.3 GB after the repeats; memory pressure is a possible cause of the outlier, not confirmed.
+- This is above the proposed 3 s limit for some clips even with one stream.
+- Next to test: a Silero-style speech detector, a longer partial interval, and cancelling a partial when a phrase ends.
 
 ### Feasibility results (measured, 9 clips, one at a time)
 - CPU only, 6 threads, `-ngl 0 --no-mmproj-offload`, context 4096.
