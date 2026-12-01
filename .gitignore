@@ -1,0 +1,8 @@
+# Large downloads: fetched by the setup steps, not committed
+models/
+tools/
+.venv/
+__pycache__/
+
+# Assignment document is marked confidential
+*.pdf

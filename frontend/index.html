@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speech-to-Text on CPU</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Speech-to-Text on CPU</h1>
+  <p>Choose a 16 kHz, mono, 16-bit PCM WAV file.</p>
+  <input type="file" id="file" accept=".wav">
+  <button id="start">Start call</button>
+  <p id="status">Idle</p>
+  <h2>Transcript</h2>
+  <div id="transcript"></div>
+  <p id="latency"></p>
+  <script src="app.js"></script>
+</body>
+</html>

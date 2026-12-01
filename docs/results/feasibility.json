@@ -1,0 +1,83 @@
+[
+  {
+    "file": "en_1.wav",
+    "audioSeconds": 10.56,
+    "seconds": 2.3,
+    "rtf": 0.218,
+    "language": "language English",
+    "text": "However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years.",
+    "reference": "However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year."
+  },
+  {
+    "file": "en_2.wav",
+    "audioSeconds": 8.76,
+    "seconds": 2.03,
+    "rtf": 0.231,
+    "language": "language English",
+    "text": "All nouns, alongside the world, say for you, always begin with a capital letter, even in the middle of a sentence.",
+    "reference": "All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence."
+  },
+  {
+    "file": "en_3.wav",
+    "audioSeconds": 11.46,
+    "seconds": 2.78,
+    "rtf": 0.243,
+    "language": "language English",
+    "text": "To the north and within easy reach is the romantic and fascinating town of Sintra, and which was made famous to foreigners after a glowing account of its splendourous recorded by Lord Byron.",
+    "reference": "To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron."
+  },
+  {
+    "file": "zh_1.wav",
+    "audioSeconds": 10.38,
+    "seconds": 2.03,
+    "rtf": 0.196,
+    "language": "language Chinese",
+    "text": "这并不是告别，这是一个篇章的结束，也是新篇章的开始。",
+    "reference": "“这并不是告别。这是一个篇章的结束，也是新篇章的开始。”"
+  },
+  {
+    "file": "zh_2.wav",
+    "audioSeconds": 8.28,
+    "seconds": 1.8,
+    "rtf": 0.217,
+    "language": "language Chinese",
+    "text": "钙、钾等元素属于金属，银和金等元素当然也是金属。",
+    "reference": "钙、钾等元素属于金属，银和金等元素当然也是金属。"
+  },
+  {
+    "file": "zh_3.wav",
+    "audioSeconds": 13.86,
+    "seconds": 2.94,
+    "rtf": 0.212,
+    "language": "language Chinese",
+    "text": "桥下垂直净空十五米。该项目于二零一一年八月完工，但直到二零一七年三月才开始通车。",
+    "reference": "桥下垂直净空 15 米。该项目于 2011 年 8 月完工，但直到 2017 年 3 月才开始通车。"
+  },
+  {
+    "file": "id_1.wav",
+    "audioSeconds": 8.58,
+    "seconds": 2.12,
+    "rtf": 0.247,
+    "language": "language Indonesian",
+    "text": "Tim tim virtual memiliki standar keunggulan yang sama dengan tim konvensional, tetapi ada sedikit perbedaan.",
+    "reference": "Tim-tim virtual memiliki standar keunggulan yang sama dengan tim konvensional, tetapi ada sedikit perbedaan."
+  },
+  {
+    "file": "id_2.wav",
+    "audioSeconds": 7.68,
+    "seconds": 1.82,
+    "rtf": 0.237,
+    "language": "language Indonesian",
+    "text": "Segera setelah permusuhan pecah, Britania memulai blokade laut Jerman.",
+    "reference": "Segera setelah permusuhan pecah, Britania memulai blokade laut Jerman."
+  },
+  {
+    "file": "id_3.wav",
+    "audioSeconds": 9.48,
+    "seconds": 2.16,
+    "rtf": 0.227,
+    "language": "language Indonesian",
+    "text": "Semua nomina di samping kata sif untuk Anda selalu dimulai dengan huruf kapital bahkan di tengah kalimat.",
+    "reference": "Semua nomina, di samping kata Sie untuk Anda, selalu dimulai dengan huruf kapital, bahkan di tengah kalimat."
+  }
+]
