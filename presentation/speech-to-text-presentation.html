@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speech-to-Text, Live, on a CPU</title>
+
+<!-- Fonts: Archivo (display) + Nunito (body) + Noto Sans SC (Chinese text) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Nunito:wght@400;600;700&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   THEME  (Swiss Modern)
+   Change these variables to restyle the whole deck.
+   Sizes are authored for the fixed 1920x1080 stage.
+   =========================================== */
+:root {
+    --stage-bg: #111;
+    --slide-bg: #ffffff;
+    --ink: #0b0b0b;
+    --red: #ff3300;
+    --grey: #6b6b6b;
+    --light: #e4e4e4;
+    --pale: #f3f3f1;
+    --font-display: 'Archivo', 'Noto Sans SC', sans-serif;
+    --font-body: 'Nunito', 'Noto Sans SC', sans-serif;
+    --pad: 160px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: var(--slide-bg, #fff); }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   SHARED SLIDE CHROME
+   Visible grid, top label, red bar, heading
+   =========================================== */
+.grid { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, var(--light) 0 2px, transparent 2px 160px); opacity: .7; }
+.top { position: absolute; left: var(--pad); right: var(--pad); top: 64px; display: flex; justify-content: space-between;
+       font: 700 24px var(--font-body); letter-spacing: .16em; text-transform: uppercase; color: var(--grey); }
+.top b { color: var(--red); font-weight: 700; }
+.bar { position: absolute; left: var(--pad); top: 118px; width: 140px; height: 14px; background: var(--red); }
+h2 { position: absolute; left: var(--pad); top: 160px; width: 1600px; font: 800 96px/1 var(--font-display);
+     letter-spacing: -3px; word-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+h2 em { font-style: normal; color: var(--red); }
+.body { position: absolute; left: var(--pad); right: var(--pad); top: 420px; bottom: 90px; }
+.note { position: absolute; left: var(--pad); right: var(--pad); bottom: 52px; font: 600 28px/1.3 var(--font-body); color: var(--grey); }
+
+/* Reveal animation: items rise in one after another (--i = order) */
+.reveal { opacity: 0; transform: translateY(36px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+.slide.visible .reveal { opacity: 1; transform: none; transition-delay: calc(var(--i, 0) * .14s + .1s); }
+
+/* ===========================================
+   SLIDE 1: TITLE
+   =========================================== */
+.s-title .circle { position: absolute; right: -120px; top: -120px; width: 640px; height: 640px; border-radius: 50%; background: var(--red); }
+.s-title .square { position: absolute; right: 220px; top: 700px; width: 160px; height: 160px; background: var(--ink); }
+.s-title .bar { top: 140px; }
+.s-title h1 { position: absolute; left: var(--pad); top: 230px; font: 800 132px/1 var(--font-display); letter-spacing: -4px; word-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.s-title h1 em { font-style: normal; color: var(--red); }
+.s-title .sub { position: absolute; left: var(--pad); top: 640px; width: 1100px; font: 400 44px/1.35 var(--font-body); color: #333; }
+.s-title .tags { position: absolute; left: var(--pad); bottom: 150px; display: flex; }
+.s-title .tags span { padding: 20px 40px; border: 3px solid var(--ink); margin-right: -3px; font: 700 34px var(--font-body); }
+.s-title .tags span:first-child { background: var(--ink); color: #fff; }
+.s-title .foot { position: absolute; left: var(--pad); right: var(--pad); bottom: 56px; display: flex; justify-content: space-between; font: 700 26px var(--font-body); color: var(--grey); letter-spacing: 2px; text-transform: uppercase; }
+
+/* ===========================================
+   COMPONENTS: columns of numbered cards
+   =========================================== */
+.cols { display: grid; gap: 0; border-top: 6px solid var(--ink); height: 100%; }
+.cols.c3 { grid-template-columns: repeat(3, 1fr); }
+.cols.c4 { grid-template-columns: repeat(4, 1fr); }
+.cols.c2 { grid-template-columns: repeat(2, 1fr); }
+.col { padding: 36px 44px 0 0; }
+.col + .col { padding-left: 44px; border-left: 2px solid var(--light); }
+.col .n { font: 800 132px/1 var(--font-display); color: var(--red); letter-spacing: -4px; }
+.col h3 { margin-top: 20px; font: 800 52px/1.05 var(--font-display); text-transform: uppercase; letter-spacing: -1px; }
+.col p { margin-top: 20px; font: 400 38px/1.35 var(--font-body); color: #333; }
+.col .stat { font: 800 150px/1 var(--font-display); letter-spacing: -6px; color: var(--ink); }
+.col .stat small { font-size: 64px; letter-spacing: -2px; color: var(--red); }
+.cols.c4 .stat { font-size: 92px; white-space: nowrap; }
+.cols.c4 .stat small { font-size: 40px; letter-spacing: 0; }
+.col .lab { margin-top: 16px; font: 700 36px/1.2 var(--font-body); }
+.col .cap { margin-top: 14px; font: 400 32px/1.35 var(--font-body); color: var(--grey); }
+
+/* ===========================================
+   SLIDE 3: ARCHITECTURE BOXES
+   =========================================== */
+.arch { display: flex; align-items: stretch; height: 330px; margin-top: 10px; }
+.box { width: 440px; border: 6px solid var(--ink); padding: 34px; display: flex; flex-direction: column; justify-content: space-between; background: #fff; }
+.box.dark { background: var(--ink); color: #fff; }
+.box h3 { font: 800 56px/1 var(--font-display); text-transform: uppercase; letter-spacing: -1px; }
+.box p { font: 400 32px/1.3 var(--font-body); }
+.link { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 62px; padding: 0 22px; }
+.link div { font: 700 28px var(--font-body); text-align: center; line-height: 1.2; }
+.ln { height: 6px; background: var(--ink); position: relative; margin-top: 12px; }
+.ln::after { content: ''; position: absolute; right: -4px; top: -13px; border-left: 30px solid var(--ink); border-top: 16px solid transparent; border-bottom: 16px solid transparent; }
+.ln.back { background: var(--red); }
+.ln.back::after { right: auto; left: -4px; border-left: none; border-right: 30px solid var(--red); }
+.arch-note { margin-top: 56px; font: 600 38px/1.35 var(--font-body); }
+.arch-note b { color: var(--red); }
+
+/* ===========================================
+   SLIDE 4: CHUNKS AND PHRASES (bar strip)
+   =========================================== */
+.big { font: 800 220px/.9 var(--font-display); letter-spacing: -8px; }
+.big small { font-size: 90px; letter-spacing: -2px; color: var(--red); }
+.facts { margin-top: 22px; font: 600 40px/1.5 var(--font-body); }
+.strip { position: absolute; left: 820px; right: 0; top: 0; height: 100%; display: flex; gap: 14px; align-items: stretch; }
+.seg { display: flex; flex-direction: column; justify-content: flex-end; }
+.seg .bars { display: flex; align-items: center; gap: 5px; height: 300px; }
+.seg .bars i { flex: 1; min-width: 6px; background: var(--ink); }
+.seg.quiet .bars i { background: var(--red); height: 10px !important; }
+.seg .lbl { margin-top: 18px; padding-top: 14px; border-top: 4px solid var(--ink); font: 700 30px/1.2 var(--font-body); }
+.seg.quiet .lbl { border-top-color: var(--red); color: var(--red); }
+
+/* ===========================================
+   SLIDE 5: PARTIAL -> FINAL TEXT
+   =========================================== */
+.rows { border-top: 6px solid var(--ink); }
+.row { display: grid; grid-template-columns: 170px 220px 1fr; align-items: center; padding: 20px 0; border-bottom: 2px solid var(--light); }
+.row .t { font: 700 32px var(--font-body); color: var(--grey); }
+.row .k { font: 800 28px var(--font-display); letter-spacing: 1px; text-transform: uppercase; }
+.row .x { font: 400 40px/1.3 var(--font-body); }
+.row.p .x { color: #8a8a8a; font-style: italic; }
+.row.p .k { color: var(--grey); }
+.row.f { border-bottom: none; background: var(--ink); color: #fff; padding: 30px 0 30px 24px; margin-left: -24px; }
+.row.f .k { color: var(--red); } .row.f .t { color: #bbb; }
+
+/* ===========================================
+   TABLES (tech choices, sizing)
+   =========================================== */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 0 0 18px; font: 800 26px var(--font-display); letter-spacing: 2px; text-transform: uppercase; color: var(--grey); border-bottom: 6px solid var(--ink); }
+td { padding: 20px 24px 20px 0; border-bottom: 2px solid var(--light); font: 400 38px/1.25 var(--font-body); vertical-align: middle; }
+td:first-child { font: 800 40px var(--font-display); text-transform: uppercase; letter-spacing: -.5px; }
+td b { font-weight: 800; }
+.badge { display: inline-block; padding: 10px 26px; background: var(--red); color: #fff; font: 800 28px var(--font-display); letter-spacing: 2px; text-transform: uppercase; }
+.size td { font: 800 54px/1 var(--font-display); letter-spacing: -1.5px; padding: 14px 24px 14px 0; }
+.size td:first-child { color: var(--red); }
+
+/* ===========================================
+   SLIDE 7: DEMO
+   =========================================== */
+.demo { display: flex; gap: 0; }
+.demo span { padding: 26px 50px; border: 4px solid var(--ink); margin-right: -4px; font: 800 52px var(--font-display); text-transform: uppercase; }
+.demo span:first-child { background: var(--ink); color: #fff; }
+.checks { margin-top: 60px; font: 600 42px/1.7 var(--font-body); }
+.checks li { list-style: none; } .checks li::before { content: '▸'; color: var(--red); margin-right: 18px; }
+
+/* ===========================================
+   SLIDE 10: BAR CHART (tail latency)
+   =========================================== */
+.chart { position: absolute; left: 0; top: 0; width: 1100px; height: 100%; border-left: 4px solid var(--ink); border-bottom: 4px solid var(--ink); display: flex; align-items: flex-end; justify-content: space-around; padding: 0 30px; }
+.grp { display: flex; align-items: flex-end; gap: 14px; height: 100%; position: relative; }
+.grp .bw { width: 92px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.grp .v { font: 800 32px var(--font-display); margin-bottom: 8px; }
+.grp .b { width: 100%; transition: height 1s var(--ease); height: 0; }
+.slide.visible .grp .b { height: var(--h); transition-delay: calc(var(--i, 0) * .15s + .5s); }
+.grp .g { position: absolute; bottom: -62px; left: 0; right: 0; text-align: center; font: 800 32px var(--font-display); }
+.legend { position: absolute; left: 1220px; top: 20px; right: 0; display: flex; flex-direction: column; gap: 22px; font: 700 34px var(--font-body); }
+.legend div { display: flex; align-items: center; gap: 22px; }
+.legend i { width: 48px; height: 48px; flex: none; }
+.legend p { margin-top: 30px; font: 400 34px/1.35 var(--font-body); color: #333; }
+
+/* ===========================================
+   SLIDE 11: PROBLEM -> FIX LIST
+   =========================================== */
+.fix { display: grid; grid-template-columns: 1fr 90px 1fr; align-items: center; padding: 24px 0; border-bottom: 2px solid var(--light); }
+.fix:first-child { border-top: 6px solid var(--ink); }
+.fix .p { font: 700 36px/1.25 var(--font-body); color: var(--grey); }
+.fix .a { font: 800 46px var(--font-display); color: var(--red); text-align: center; }
+.fix .s { font: 700 38px/1.25 var(--font-body); }
+
+/* ===========================================
+   SLIDE 13: SCALING DIAGRAM
+   =========================================== */
+.scale { display: flex; align-items: center; gap: 0; height: 330px; }
+.node { flex: 1; border: 5px solid var(--ink); height: 100%; padding: 26px 24px; display: flex; flex-direction: column; justify-content: space-between; }
+.node.dark { background: var(--ink); color: #fff; }
+.node.red { border-color: var(--red); }
+.node h3 { font: 800 40px/1.05 var(--font-display); text-transform: uppercase; letter-spacing: -1px; }
+.node p { font: 400 28px/1.25 var(--font-body); }
+.sep { width: 54px; text-align: center; font: 800 52px var(--font-display); color: var(--red); }
+.points { margin-top: 44px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; font: 600 33px/1.35 var(--font-body); }
+.points b { display: block; font: 800 34px var(--font-display); text-transform: uppercase; color: var(--red); margin-bottom: 8px; }
+
+/* ===========================================
+   SLIDE 16: CLOSING
+   =========================================== */
+.s-close .circle { position: absolute; left: -200px; bottom: -260px; width: 700px; height: 700px; border-radius: 50%; background: var(--red); }
+.s-close h2 { top: 200px; font-size: 150px; }
+
+/* ===========================================
+   DECK CONTROLS (outside the stage) + EDIT MODE
+   =========================================== */
+.progress { position: fixed; left: 0; top: 0; height: 5px; width: 0; background: var(--red); z-index: 2000; transition: width .3s; }
+.deck-controls { font: 700 15px var(--font-body); color: #aaa; letter-spacing: .12em; opacity: .7; }
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle { position: fixed; top: 14px; left: 14px; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 10001; border: none; background: #fff; border-radius: 8px; padding: 8px 12px; font-size: 18px; cursor: pointer; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+body.editing [contenteditable] { outline: 2px dashed var(--red); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- ===== 1. TITLE ===== -->
+<section class="slide s-title active">
+  <div class="grid"></div><div class="circle"></div><div class="square"></div><div class="bar"></div>
+  <h1 class="reveal" style="--i:1">Speech-to-text,<br><em>live</em>, on a CPU</h1>
+  <p class="sub reveal" style="--i:3">Streaming Qwen3-ASR to a web page, with no GPU.</p>
+  <div class="tags reveal" style="--i:4"><span>English</span><span>中文</span><span>Bahasa Indonesia</span></div>
+  <div class="foot"><span>Fresher Technical Assignment</span><span>2026</span></div>
+</section>
+
+<!-- ===== 2. THE CHALLENGE ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>02</b> · The challenge</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Make a file act like a <em>live call</em></h2>
+  <div class="body"><div class="cols c3">
+    <div class="col reveal" style="--i:2"><div class="n">01</div><h3>Stream</h3><p>Send a WAV file in small chunks, at the speed of a real call.</p></div>
+    <div class="col reveal" style="--i:3"><div class="n">02</div><h3>Recognise</h3><p>Qwen3-ASR on the CPU only. English, Chinese and Indonesian.</p></div>
+    <div class="col reveal" style="--i:4"><div class="n">03</div><h3>Show</h3><p>Text and latency in a web page, while the audio is still playing.</p></div>
+  </div></div>
+</section>
+
+<!-- ===== 3. ARCHITECTURE ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>03</b> · What I built</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Three parts, <em>one</em> call leg</h2>
+  <div class="body">
+    <div class="arch reveal" style="--i:2">
+      <div class="box"><h3>Browser</h3><p>Web page. Reads the WAV and sends 100 ms chunks.</p></div>
+      <div class="link"><div>audio chunks<br>WebSocket<div class="ln"></div></div><div style="color:var(--red)">text + latency<div class="ln back"></div></div></div>
+      <div class="box dark"><h3>Backend</h3><p>Python FastAPI. Finds pauses. Cuts phrases.</p></div>
+      <div class="link"><div>one phrase<br>HTTP<div class="ln"></div></div><div style="color:var(--red)">language + text<div class="ln back"></div></div></div>
+      <div class="box"><h3>Model</h3><p>Qwen3-ASR 0.6B in llama.cpp, on the CPU.</p></div>
+    </div>
+    <p class="arch-note reveal" style="--i:4">Frontend and backend are <b>separate</b>. They only talk through the WebSocket.</p>
+  </div>
+</section>
+
+<!-- ===== 4. CHUNKS AND PHRASES ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>04</b> · Streaming</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Chunks, then <em>phrases</em></h2>
+  <div class="body" style="bottom:160px">
+    <div class="reveal" style="--i:2"><div class="big">100<small> ms</small></div>
+      <p class="facts">= 3,200 bytes<br>10 chunks every second<br>sent on a real-time clock</p></div>
+    <div class="strip reveal" style="--i:3" id="strip"></div>
+  </div>
+  <p class="note reveal" style="--i:5">A pause of 0.7 s ends a phrase. Each phrase is sent to the model. Loudness limit follows the call's volume.</p>
+</section>
+
+<!-- ===== 5. PARTIAL THEN FINAL ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>05</b> · Live text</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Partial first, <em>final</em> later</h2>
+  <div class="body"><div class="rows">
+    <div class="row p reveal" style="--i:2"><span class="t">4.3 s</span><span class="k">Partial</span><span class="x">However, due to the slow.</span></div>
+    <div class="row p reveal" style="--i:3"><span class="t">6.0 s</span><span class="k">Partial</span><span class="x">However, due to the slow communication channels.</span></div>
+    <div class="row p reveal" style="--i:4"><span class="t">8.2 s</span><span class="k">Partial</span><span class="x">However, due to the slow communication channels, styles in the West.</span></div>
+    <div class="row f reveal" style="--i:5"><span class="t">12.8 s</span><span class="k">Final</span><span class="x">However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years.</span></div>
+  </div></div>
+  <p class="note">Real run on one test clip (10.6 s of audio). Grey is a preview that can change. Black is the answer.</p>
+</section>
+
+<!-- ===== 6. TECHNOLOGY CHOICES ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>06</b> · Choices</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Simple tools, <em>clear reasons</em></h2>
+  <div class="body reveal" style="--i:2"><table>
+    <tr><th>Part</th><th>Choice</th><th>Why</th></tr>
+    <tr><td>Frontend</td><td>Plain HTML + JavaScript</td><td>No build step. Easy to explain.</td></tr>
+    <tr><td>Backend</td><td>Python FastAPI</td><td>WebSocket and async built in.</td></tr>
+    <tr><td>Streaming</td><td>WebSocket</td><td>Two-way, carries binary audio.</td></tr>
+    <tr><td>Model</td><td>Qwen3-ASR 0.6B, Q8</td><td>Smallest. 805 MB, half of 16-bit.</td></tr>
+    <tr><td>Runtime</td><td>llama.cpp (C++), CPU</td><td>C++ preferred. Ready-made binary.</td></tr>
+  </table></div>
+</section>
+
+<!-- ===== 7. DEMO ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>07</b> · Demo</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Live <em>demo</em></h2>
+  <div class="body">
+    <div class="demo reveal" style="--i:2"><span>English</span><span>中文</span><span>Bahasa Indonesia</span></div>
+    <ul class="checks reveal" style="--i:3"><li>Grey text appears while the audio plays</li><li>It turns black when the phrase ends</li><li>One bad file: a clear error message</li></ul>
+  </div>
+</section>
+
+<!-- ===== 8. ACCURACY ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>08</b> · Accuracy</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Good accuracy in <em>all three</em></h2>
+  <div class="body"><div class="cols c3">
+    <div class="col reveal" style="--i:2"><div class="stat">7.7<small>%</small></div><div class="lab">English</div><p class="cap">word error rate</p></div>
+    <div class="col reveal" style="--i:3"><div class="stat">3.0<small>%</small></div><div class="lab">Chinese</div><p class="cap">character error rate</p></div>
+    <div class="col reveal" style="--i:4"><div class="stat">5.6<small>%</small></div><div class="lab">Indonesian</div><p class="cap">word error rate</p></div>
+  </div></div>
+  <p class="note">8 clips per language from the FLEURS test set. A small sample, so these are rough.</p>
+</section>
+
+<!-- ===== 9. SPEED AND RESOURCES ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>09</b> · Speed and memory</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Faster than real time, <em>mostly</em></h2>
+  <div class="body"><div class="cols c4" style="grid-template-columns:1.6fr 1fr 1fr 1fr">
+    <div class="col reveal" style="--i:2"><div class="stat">0.2–0.4<small>×</small></div><div class="lab">real-time speed</div><p class="cap">Slower when the laptop was warm or busy</p></div>
+    <div class="col reveal" style="--i:3"><div class="stat">2–3<small> GB</small></div><div class="lab">model memory</div><p class="cap">Under load</p></div>
+    <div class="col reveal" style="--i:4"><div class="stat">~80<small> MB</small></div><div class="lab">backend memory</div><p class="cap">70 to 90 MB</p></div>
+    <div class="col reveal" style="--i:5"><div class="stat">6<small> threads</small></div><div class="lab">best setting</div><p class="cap">3 or 4 were slower. 8 or 12 no better.</p></div>
+  </div></div>
+  <p class="note">AMD Ryzen 5 5600H, 6 cores, 15.4 GB RAM, Windows 11. A shared laptop, not a clean server.</p>
+</section>
+
+<!-- ===== 10. THE DISCOVERY (CHART) ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>10</b> · Concurrency</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Partial results were the <em>hidden cost</em></h2>
+  <div class="body" style="top:410px;bottom:140px">
+    <div class="chart reveal" style="--i:1">
+      <!-- bar height = value * 22px (max 17.5 s = 385px) -->
+      <div class="grp"><div class="bw"><span class="v">4.8</span><div class="b" style="--h:106px;background:var(--red);--i:0"></div></div><div class="bw"><span class="v">2.6</span><div class="b" style="--h:57px;background:var(--ink);--i:1"></div></div><div class="bw"><span class="v">2.4</span><div class="b" style="--h:53px;background:#b9b9b9;--i:2"></div></div><span class="g">1 call</span></div>
+      <div class="grp"><div class="bw"><span class="v">10.2</span><div class="b" style="--h:224px;background:var(--red);--i:3"></div></div><div class="bw"><span class="v">5.3</span><div class="b" style="--h:117px;background:var(--ink);--i:4"></div></div><div class="bw"><span class="v">3.3</span><div class="b" style="--h:73px;background:#b9b9b9;--i:5"></div></div><span class="g">2 calls</span></div>
+      <div class="grp"><div class="bw"><span class="v">17.5</span><div class="b" style="--h:385px;background:var(--red);--i:6"></div></div><div class="bw"><span class="v">9.6</span><div class="b" style="--h:211px;background:var(--ink);--i:7"></div></div><div class="bw"><span class="v">6.6</span><div class="b" style="--h:145px;background:#b9b9b9;--i:8"></div></div><span class="g">3 calls</span></div>
+    </div>
+    <div class="legend reveal" style="--i:3">
+      <div><i style="background:var(--red)"></i>Partial every 1 s</div>
+      <div><i style="background:var(--ink)"></i>Partial every 3 s</div>
+      <div><i style="background:#b9b9b9"></i>No partials</div>
+      <p>Seconds after the audio ends until the transcript is complete (95th percentile). The model's CPU looked low, but latency grew.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 11. PROBLEMS AND FIXES ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>11</b> · Challenges</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Problems I found, <em>and fixed</em></h2>
+  <div class="body" style="top:400px">
+    <div class="fix reveal" style="--i:1"><span class="p">Recordings differ about 100× in loudness</span><span class="a">→</span><span class="s">Pause limit follows the call's volume</span></div>
+    <div class="fix reveal" style="--i:2"><span class="p">Final text waited behind an old partial</span><span class="a">→</span><span class="s">Cancel the partial when the phrase ends</span></div>
+    <div class="fix reveal" style="--i:3"><span class="p">Very short audio: wrong guesses</span><span class="a">→</span><span class="s">Wait for about 1 s of speech first</span></div>
+    <div class="fix reveal" style="--i:4"><span class="p">One call kept the model busy</span><span class="a">→</span><span class="s">Partials every 3 s, not every 1 s</span></div>
+  </div>
+  <p class="note">Honest note: the cancel fix helped one clip a lot, but my full test was too noisy to prove it overall.</p>
+</section>
+
+<!-- ===== 12. SIZING ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>12</b> · Sizing</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">How many servers? <span class="badge" style="vertical-align:middle;margin-left:20px">Estimate</span></h2>
+  <div class="body reveal" style="--i:2;top:380px"><table class="size">
+    <tr><th>Call legs</th><th>Servers</th><th>vCPU</th><th>RAM</th></tr>
+    <tr><td>50</td><td>36</td><td>432</td><td>288 GB</td></tr>
+    <tr><td>100</td><td>72</td><td>864</td><td>576 GB</td></tr>
+    <tr><td>200</td><td>143</td><td>1,716</td><td>1,144 GB</td></tr>
+    <tr><td>500</td><td>358</td><td>4,296</td><td>2,864 GB</td></tr>
+    <tr><td>1,000</td><td>715</td><td>8,580</td><td>5,720 GB</td></tr>
+  </table></div>
+  <p class="note">Measured: about 2 calls per 12-vCPU laptop. Planned at 70% load = 1.4 calls per server. Each server 12 vCPU, 8 GB. Everything else is a guess.</p>
+</section>
+
+<!-- ===== 13. SCALING ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>13</b> · Scaling</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">If many calls arrive</h2>
+  <div class="body">
+    <div class="scale reveal" style="--i:2">
+      <div class="node"><h3>Load balancer</h3><p>Keeps each call on one backend</p></div><div class="sep">→</div>
+      <div class="node"><h3>Backends</h3><p>Many. Light. Stateless.</p></div><div class="sep">→</div>
+      <div class="node dark"><h3>Queue</h3><p>Finals go before partials</p></div><div class="sep">→</div>
+      <div class="node red"><h3>Model workers</h3><p>Many. Each on its own cores</p></div>
+    </div>
+    <div class="points reveal" style="--i:4">
+      <div><b>Fewer partials</b>Measured: the cheapest win.</div>
+      <div><b>Scale on latency</b>CPU % hid the problem.</div>
+      <div><b>Limit new calls</b>Refuse when latency is too high.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 14. ALTERNATIVES ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>14</b> · Alternatives</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Other models <em>I researched</em></h2>
+  <div class="body"><div class="cols c3">
+    <div class="col reveal" style="--i:2"><h3>SenseVoice-Small</h3><p>Much faster, by its authors' claim. But I found only five languages, <b>no Indonesian</b>.</p></div>
+    <div class="col reveal" style="--i:3"><h3>Whisper (whisper.cpp)</h3><p>Multilingual with small sizes. Easy to run. Accuracy on my three languages is untested.</p></div>
+    <div class="col reveal" style="--i:4"><h3>Streaming Zipformer</h3><p>Truly streams, so no repeated work. Chinese and English found. No Indonesian.</p></div>
+  </div></div>
+  <p class="note">Researched from model pages. Not tested by me. Next test: Whisper on the same 24 clips.</p>
+</section>
+
+<!-- ===== 15. LIMITS AND NEXT ===== -->
+<section class="slide">
+  <div class="grid"></div><div class="top"><span><b>15</b> · Honest limits</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Limits, and <em>what's next</em></h2>
+  <div class="body"><div class="cols c2">
+    <div class="col reveal" style="--i:2"><h3>Limits</h3><p>Small tests: 24 clips, 2 to 8 calls.<br>Shared laptop. Speed changed between runs.<br>Pause detection uses loudness only.<br>First partial can be wrong.</p></div>
+    <div class="col reveal" style="--i:3"><h3>Next</h3><p>Test Whisper and a streaming model.<br>Run the load test on a quiet machine.<br>Several small model servers.<br>A trained speech detector.</p></div>
+  </div></div>
+</section>
+
+<!-- ===== 16. CLOSING ===== -->
+<section class="slide s-close">
+  <div class="grid"></div><div class="circle"></div><div class="top"><span><b>16</b> · What I learned</span><span class="pg"></span></div><div class="bar"></div>
+  <h2 class="reveal" style="--i:0">Measure it. <em>Then</em> explain it.</h2>
+  <div class="body" style="top:520px;left:560px">
+    <p class="reveal" style="--i:2;font:600 44px/1.6 var(--font-body)">1. A good model is not enough. The design matters.<br>2. CPU % can hide a bottleneck. Latency shows it.<br>3. Small, honest numbers beat big guesses.</p>
+    <p class="reveal" style="--i:4;margin-top:50px;font:800 70px var(--font-display);text-transform:uppercase;letter-spacing:-2px;word-spacing:.2em">Thank you.</p>
+  </div>
+</section>
+
+</main>
+</div>
+
+<div class="deck-controls" id="controls">← → to move · F fullscreen · E edit</div>
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">✏️</button>
+
+<script>
+/* ===========================================
+   BUILD THE BAR STRIP ON SLIDE 4
+   Speech bars (black) and a 0.7 s pause (7 red bars)
+   =========================================== */
+(function buildStrip() {
+    const strip = document.getElementById('strip');
+    const parts = [
+        { kind: 'speech', n: 16, label: 'Phrase 1', note: 'partial results' },
+        { kind: 'quiet',  n: 7,  label: '0.7 s quiet' },
+        { kind: 'speech', n: 14, label: 'Phrase 2' },
+    ];
+    let k = 0;
+    parts.forEach(p => {
+        const seg = document.createElement('div');
+        seg.className = 'seg ' + p.kind;
+        seg.style.flex = p.n + ' 1 0';
+        const bars = document.createElement('div'); bars.className = 'bars';
+        for (let i = 0; i < p.n; i++, k++) {
+            const b = document.createElement('i');
+            b.style.height = (p.kind === 'speech' ? 50 + Math.abs(Math.sin(k * 0.9) * Math.cos(k * 0.31)) * 230 : 10) + 'px';
+            bars.appendChild(b);
+        }
+        const lbl = document.createElement('div'); lbl.className = 'lbl'; lbl.textContent = p.label;
+        seg.append(bars, lbl); strip.appendChild(seg);
+    });
+})();
+
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Keys: arrows / space / page up-down, wheel, swipe, F = fullscreen
+   URL hash (#3) jumps to a slide
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = [...document.querySelectorAll('.slide')];
+        this.stage = document.getElementById('deckStage');
+        this.current = 0;
+        this.wheelLock = false;
+        this.setupStageScale();
+        this.setupInput();
+        this.slides.forEach((s, i) => {
+            const pg = s.querySelector('.pg'); if (pg) pg.textContent = `${String(i + 1).padStart(2, '0')} / ${this.slides.length}`;
+        });
+        const start = parseInt(location.hash.slice(1), 10);
+        this.show(Number.isFinite(start) ? start - 1 : 0);
+    }
+    /* Scale the whole 1920x1080 stage to the window (letterbox, never reflow) */
+    setupStageScale() {
+        const fit = () => {
+            const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+            this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+        };
+        fit(); addEventListener('resize', fit);
+    }
+    setupInput() {
+        addEventListener('keydown', e => {
+            if (e.target.isContentEditable) return;
+            const next = ['ArrowRight', 'ArrowDown', 'PageDown', ' '], prev = ['ArrowLeft', 'ArrowUp', 'PageUp'];
+            if (next.includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+            else if (prev.includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+            else if (e.key === 'Home') this.show(0);
+            else if (e.key === 'End') this.show(this.slides.length - 1);
+            else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+        });
+        addEventListener('wheel', e => {
+            if (this.wheelLock || Math.abs(e.deltaY) < 30) return;
+            this.wheelLock = true; setTimeout(() => this.wheelLock = false, 700);
+            this.show(this.current + (e.deltaY > 0 ? 1 : -1));
+        }, { passive: true });
+        let x0 = null;
+        addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+        addEventListener('touchend', e => {
+            if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+            if (Math.abs(dx) > 50) this.show(this.current + (dx < 0 ? 1 : -1));
+        });
+    }
+    show(i) {
+        this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+        this.slides.forEach((s, n) => { s.classList.toggle('active', n === this.current); s.classList.toggle('visible', n === this.current); });
+        document.getElementById('progress').style.width = ((this.current + 1) / this.slides.length * 100) + '%';
+        history.replaceState(null, '', '#' + (this.current + 1));
+    }
+}
+const deck = new SlidePresentation();
+
+/* The key hint fades away after a few seconds so it never appears in a recording */
+setTimeout(() => { const c = document.getElementById('controls'); c.style.transition = 'opacity 1s'; c.style.opacity = 0; }, 5000);
+
+/* ===========================================
+   INLINE EDITING
+   Hover the top-left corner or press E. Click text to edit. Ctrl+S saves a copy.
+   =========================================== */
+const editor = {
+    isActive: false,
+    targets: 'h1, h2, h3, p, li, td, th, .lab, .cap, .t, .x, .p, .s, .note',
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        document.querySelectorAll(this.targets).forEach(el => {
+            if (this.isActive) el.setAttribute('contenteditable', 'true'); else el.removeAttribute('contenteditable');
+        });
+    },
+    save() {
+        const was = this.isActive; if (was) this.toggleEditMode();
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'speech-to-text-presentation.html'; a.click();
+        if (was) this.toggleEditMode();
+    }
+};
+const hotzone = document.querySelector('.edit-hotzone'), editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+const hideLater = () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); };
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', hideLater);
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', hideLater);
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+addEventListener('keydown', e => {
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggleEditMode();
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); editor.save(); }
+});
+</script>
+</body>
+</html>

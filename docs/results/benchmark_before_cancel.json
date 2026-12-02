@@ -1,0 +1,440 @@
+{
+  "machine": {
+    "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "logicalCores": 12,
+    "physicalCores": 6,
+    "ramGb": 15.4,
+    "os": "Windows-11-10.0.26200-SP0"
+  },
+  "summary": {
+    "en": {
+      "label": "English (word error rate)",
+      "clips": 8,
+      "errorRatePct": 7.7,
+      "firstTextMsMedian": 2418,
+      "tailMsMedian": 3944,
+      "tailMsMax": 5359,
+      "finalLatencyMsMedian": 4294
+    },
+    "zh": {
+      "label": "Chinese (character error rate)",
+      "clips": 8,
+      "errorRatePct": 3.0,
+      "firstTextMsMedian": 2484,
+      "tailMsMedian": 1632,
+      "tailMsMax": 6659,
+      "finalLatencyMsMedian": 4336
+    },
+    "id": {
+      "label": "Indonesian (word error rate)",
+      "clips": 8,
+      "errorRatePct": 5.6,
+      "firstTextMsMedian": 2169,
+      "tailMsMedian": 4599,
+      "tailMsMax": 10503,
+      "finalLatencyMsMedian": 5060
+    }
+  },
+  "resources": {
+    "systemCpuMeanPct": 65.9,
+    "systemCpuPeakPct": 100.0,
+    "llamaCpuMeanPct": 36.5,
+    "llamaMemoryPeakMb": 3342,
+    "backendMemoryPeakMb": 4,
+    "freeMemoryMinMb": 2829
+  },
+  "clips": [
+    {
+      "file": "en_1.wav",
+      "audioSeconds": 10.56,
+      "text": "However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years.",
+      "partials": 4,
+      "firstTextMs": 1752,
+      "tailMs": 561,
+      "finalLatencyMs": [
+        2415
+      ],
+      "error": null,
+      "language": "en",
+      "reference": "However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year.",
+      "errors": 1,
+      "referenceLength": 19
+    },
+    {
+      "file": "en_2.wav",
+      "audioSeconds": 8.76,
+      "text": "All nouns, alongside the world, say for you, always begin with a capital letter, even in the middle of a sentence.",
+      "partials": 3,
+      "firstTextMs": 2882,
+      "tailMs": 3877,
+      "finalLatencyMs": [
+        4019
+      ],
+      "error": null,
+      "language": "en",
+      "reference": "All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence.",
+      "errors": 2,
+      "referenceLength": 21
+    },
+    {
+      "file": "en_3.wav",
+      "audioSeconds": 11.46,
+      "text": "To the north and within easy reach is the romantic and fascinating town of Sintra, and which was made famous to foreigners after a glowing account of its splendourous recorded by Lord Byron.",
+      "partials": 5,
+      "firstTextMs": 2547,
+      "tailMs": 4012,
+      "finalLatencyMs": [
+        4865
+      ],
+      "error": null,
+      "language": "en",
+      "reference": "To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.",
+      "errors": 1,
+      "referenceLength": 33
+    },
+    {
+      "file": "en_4.wav",
+      "audioSeconds": 5.76,
+      "text": "The cabbage juice changes color depending on how acidic, basic, alkaline the chemical is.",
+      "partials": 3,
+      "firstTextMs": 2270,
+      "tailMs": 4044,
+      "finalLatencyMs": [
+        4796
+      ],
+      "error": null,
+      "language": "en",
+      "reference": "The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.",
+      "errors": 1,
+      "referenceLength": 15
+    },
+    {
+      "file": "en_5.wav",
+      "audioSeconds": 4.32,
+      "text": "Many people don't think about the mastodons because they have feathers and can fly.",
+      "partials": 2,
+      "firstTextMs": 2290,
+      "tailMs": 3340,
+      "finalLatencyMs": [
+        4049
+      ],
+      "error": null,
+      "language": "en",
+      "reference": "Many people don't think about them as dinosaurs because they have feathers and can fly.",
+      "errors": 3,
+      "referenceLength": 16
+    },
+    {
+      "file": "en_6.wav",
+      "audioSeconds": 11.42,
+      "text": "The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others.",
+      "partials": 5,
+      "firstTextMs": 1868,
+      "tailMs": 4388,
+      "finalLatencyMs": [
+        4294
+      ],
+      "error": null,
+      "language": "en",
+      "reference": "The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others.",
+      "errors": 0,
+      "referenceLength": 20
+    },
+    {
+      "file": "en_7.wav",
+      "audioSeconds": 10.8,
+      "text": "The Northern Mariana's Emergency Management Office said that there were no damages reported in the nation. 嗯。",
+      "partials": 4,
+      "firstTextMs": 2872,
+      "tailMs": 5359,
+      "finalLatencyMs": [
+        6199,
+        6045
+      ],
+      "error": null,
+      "language": "en",
+      "reference": "The Northern Marianas emergency management office said that there were no damages reported in the nation.",
+      "errors": 3,
+      "referenceLength": 16
+    },
+    {
+      "file": "en_8.wav",
+      "audioSeconds": 6.96,
+      "text": "20th-century research has shown that there are two pools of genetic variation, hidden and expressed.",
+      "partials": 3,
+      "firstTextMs": 3281,
+      "tailMs": 2146,
+      "finalLatencyMs": [
+        3302
+      ],
+      "error": null,
+      "language": "en",
+      "reference": "Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.",
+      "errors": 1,
+      "referenceLength": 16
+    },
+    {
+      "file": "id_1.wav",
+      "audioSeconds": 8.58,
+      "text": "Tim tim virtual memiliki standar keunggulan yang sama dengan tim konvensional, tetapi ada sedikit perbedaan.",
+      "partials": 4,
+      "firstTextMs": 2328,
+      "tailMs": 2331,
+      "finalLatencyMs": [
+        3798
+      ],
+      "error": null,
+      "language": "id",
+      "reference": "Tim-tim virtual memiliki standar keunggulan yang sama dengan tim konvensional, tetapi ada sedikit perbedaan.",
+      "errors": 0,
+      "referenceLength": 15
+    },
+    {
+      "file": "id_2.wav",
+      "audioSeconds": 7.68,
+      "text": "Segera setelah permusuhan pecah, Britania memulai blokade laut Jerman.",
+      "partials": 3,
+      "firstTextMs": 2286,
+      "tailMs": 2766,
+      "finalLatencyMs": [
+        4534
+      ],
+      "error": null,
+      "language": "id",
+      "reference": "Segera setelah permusuhan pecah, Britania memulai blokade laut Jerman.",
+      "errors": 0,
+      "referenceLength": 9
+    },
+    {
+      "file": "id_3.wav",
+      "audioSeconds": 9.48,
+      "text": "Semua nomina di samping kata sif untuk Anda selalu dimulai dengan huruf kapital bahkan di tengah kalimat.",
+      "partials": 5,
+      "firstTextMs": 1617,
+      "tailMs": 6808,
+      "finalLatencyMs": [
+        6771
+      ],
+      "error": null,
+      "language": "id",
+      "reference": "Semua nomina, di samping kata Sie untuk Anda, selalu dimulai dengan huruf kapital, bahkan di tengah kalimat.",
+      "errors": 1,
+      "referenceLength": 17
+    },
+    {
+      "file": "id_4.wav",
+      "audioSeconds": 9.48,
+      "text": "Ini sepertinya masuk akal karena bumi tidak terasa seperti bergerak, bukan begitu?",
+      "partials": 4,
+      "firstTextMs": 1777,
+      "tailMs": 4969,
+      "finalLatencyMs": [
+        4943
+      ],
+      "error": null,
+      "language": "id",
+      "reference": "Ini sepertinya masuk akal, karena Bumi tidak terasa seperti bergerak, bukan begitu?",
+      "errors": 0,
+      "referenceLength": 12
+    },
+    {
+      "file": "id_5.wav",
+      "audioSeconds": 12.3,
+      "text": "Di sisi lain kondisi yang dingin dan bersalju tergolong normal di banyak negara dan lalu lintas terus berlanjut tanpa gangguan sepanjang tahun. ",
+      "partials": 5,
+      "firstTextMs": 1937,
+      "tailMs": 10503,
+      "finalLatencyMs": [
+        9846,
+        10493
+      ],
+      "error": null,
+      "language": "id",
+      "reference": "Di sisi lain, kondisi yang dingin dan bersalju tergolong normal di banyak negara dan lalu lintas terus berlanjut tanpa gangguan sepanjang tahun.",
+      "errors": 0,
+      "referenceLength": 22
+    },
+    {
+      "file": "id_6.wav",
+      "audioSeconds": 7.32,
+      "text": "Kambing tampaknya mulai dijinakan sekitar 10.000 tahun lalu di pegunungan Zagros di Iran.",
+      "partials": 3,
+      "firstTextMs": 2052,
+      "tailMs": 4229,
+      "finalLatencyMs": [
+        4132
+      ],
+      "error": null,
+      "language": "id",
+      "reference": "Kambing tampaknya mulai dijinakkan sekitar 10.000 tahun lalu di pegunungan Zagros di Iran.",
+      "errors": 1,
+      "referenceLength": 14
+    },
+    {
+      "file": "id_7.wav",
+      "audioSeconds": 5.22,
+      "text": "Di kepulauan dan danau, Anda tidak perlu kapal besar.",
+      "partials": 2,
+      "firstTextMs": 3260,
+      "tailMs": 3034,
+      "finalLatencyMs": [
+        2940
+      ],
+      "error": null,
+      "language": "id",
+      "reference": "Di kepulauan dan danau, Anda tidak perlu kapal pesiar.",
+      "errors": 1,
+      "referenceLength": 9
+    },
+    {
+      "file": "id_8.wav",
+      "audioSeconds": 20.1,
+      "text": "Tombol perintahan reguler di Metro hanya menggunakan bahasa kata lan, tetapi gangguan tak terencana diumumkan lewat sistem otomatis dalam. berbagai bahasa antara lain Spanyol, Inggris, Prancis, Arab dan Jepang.",
+      "partials": 5,
+      "firstTextMs": 3514,
+      "tailMs": 6155,
+      "finalLatencyMs": [
+        5177,
+        6107
+      ],
+      "error": null,
+      "language": "id",
+      "reference": "Pemberitahuan reguler di Metro hanya menggunakan bahasa Katalan, tetapi gangguan tak terencana diumumkan lewat sistem otomatis dalam berbagai bahasa, antara lain Spanyol, Inggris, Prancis, Arab, dan Jepang.",
+      "errors": 4,
+      "referenceLength": 27
+    },
+    {
+      "file": "zh_1.wav",
+      "audioSeconds": 10.38,
+      "text": "这并不是告别。 这是一个篇章的结束，也是新篇章的开始。",
+      "partials": 1,
+      "firstTextMs": 5827,
+      "tailMs": 429,
+      "finalLatencyMs": [
+        2532,
+        3219
+      ],
+      "error": null,
+      "language": "zh",
+      "reference": "“这并不是告别。这是一个篇章的结束，也是新篇章的开始。”",
+      "errors": 0,
+      "referenceLength": 23
+    },
+    {
+      "file": "zh_2.wav",
+      "audioSeconds": 8.28,
+      "text": "钙、钾等元素属于金属。 银和金等元素，当然也是金属。",
+      "partials": 1,
+      "firstTextMs": 5548,
+      "tailMs": 619,
+      "finalLatencyMs": [
+        2530,
+        2495
+      ],
+      "error": null,
+      "language": "zh",
+      "reference": "钙、钾等元素属于金属，银和金等元素当然也是金属。",
+      "errors": 0,
+      "referenceLength": 21
+    },
+    {
+      "file": "zh_3.wav",
+      "audioSeconds": 13.86,
+      "text": "桥下垂直净空十五米。该项目于二零一一年八月完工。 但直到二零一七年三月才开始通车。",
+      "partials": 4,
+      "firstTextMs": 2045,
+      "tailMs": 1784,
+      "finalLatencyMs": [
+        6135,
+        4336
+      ],
+      "error": null,
+      "language": "zh",
+      "reference": "桥下垂直净空 15 米。该项目于 2011 年 8 月完工，但直到 2017 年 3 月才开始通车。",
+      "errors": 0,
+      "referenceLength": 37
+    },
+    {
+      "file": "zh_4.wav",
+      "audioSeconds": 15.42,
+      "text": "适当使用博客可以使学生变得更善于分析和进行思辨。通过积极回忆网络材料，学生们可以在他人的文章的上下文语境中找到自己的立场，并能够针对。 特定问题提出自己的观点。Work二零零二。",
+      "partials": 5,
+      "firstTextMs": 2028,
+      "tailMs": 6659,
+      "finalLatencyMs": [
+        8013,
+        7463
+      ],
+      "error": null,
+      "language": "zh",
+      "reference": "\"适当使用博客，\"可以使学生变得更善于分析和进行思辨；通过积极回应网络材料，学生们可以在他人文章的上下文语境中找到自己的立场，并能够针对特定问题提出自己的观点（Oravec, 2002）。\"",
+      "errors": 7,
+      "referenceLength": 83
+    },
+    {
+      "file": "zh_5.wav",
+      "audioSeconds": 12.9,
+      "text": "科学家们可以得出结论：暗物质对其他暗物质的影响方式与普通物质相同。",
+      "partials": 4,
+      "firstTextMs": 2482,
+      "tailMs": 1651,
+      "finalLatencyMs": [
+        5541
+      ],
+      "error": null,
+      "language": "zh",
+      "reference": "科学家们可以得出结论，暗物质对其他暗物质的影响方式与普通物质相同。",
+      "errors": 0,
+      "referenceLength": 31
+    },
+    {
+      "file": "zh_6.wav",
+      "audioSeconds": 13.74,
+      "text": "大多数现代科研望远镜都是巨型设施。 位于大气大气条件优良的偏远地区。",
+      "partials": 3,
+      "firstTextMs": 2487,
+      "tailMs": 532,
+      "finalLatencyMs": [
+        3892,
+        3228
+      ],
+      "error": null,
+      "language": "zh",
+      "reference": "大多数现代科研望远镜都是巨型设施，位于大气条件优良的偏远地区。",
+      "errors": 2,
+      "referenceLength": 29
+    },
+    {
+      "file": "zh_7.wav",
+      "audioSeconds": 15.18,
+      "text": "一九六三年，大坝建成后，季节性洪水被控制住了，沉积物不再冲散到河流里。",
+      "partials": 4,
+      "firstTextMs": 2342,
+      "tailMs": 1613,
+      "finalLatencyMs": [
+        7078
+      ],
+      "error": null,
+      "language": "zh",
+      "reference": "1963 年大坝建成后，季节性洪水被控制住了，沉积物不再冲散到河流里。",
+      "errors": 0,
+      "referenceLength": 31
+    },
+    {
+      "file": "zh_8.wav",
+      "audioSeconds": 15.46,
+      "text": "它的长下颚上布满了七十多颗剃刀般锋利的牙齿，上颚上还有一排，这意味着任何与它相遇的东西都无路可逃。",
+      "partials": 4,
+      "firstTextMs": 2696,
+      "tailMs": 5622,
+      "finalLatencyMs": [
+        9277
+      ],
+      "error": null,
+      "language": "zh",
+      "reference": "它的长下颚上布满了 70 多颗剃刀般锋利的牙齿，上颚上还有一排。这意味着任何与它相遇的东西都无路可逃。",
+      "errors": 0,
+      "referenceLength": 46
+    }
+  ]
+}

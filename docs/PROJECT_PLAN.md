@@ -160,7 +160,9 @@ Never cut: three-language demo, error handling, measured results, report, video.
 | Feasibility test (phase 1) | **Passed**: see below and `docs/results/feasibility.json` |
 | Basic pipeline (phase 2) with the real model | Done, browser test passed with `en_1.wav` |
 | Live partials, pause detection, latency (phase 3) | Built and tested by script; browser check pending |
-| Benchmarks and load test | Not started |
+| Benchmarks and load test (phase 4) | Done: `docs/results/` |
+| Report, README, architecture (phase 5) | Drafted: `docs/report.md`, `README.md`, `docs/architecture.md`; README not yet tested from scratch |
+| Video (phase 6) | Not started |
 
 ### Phase 3 observations (for the report)
 - The pause threshold adapts to call volume, because sample loudness differs by about 100 times.

@@ -13,7 +13,7 @@ from pathlib import Path
 
 BASE_URL = "https://huggingface.co/datasets/google/fleurs/resolve/main/data"
 LANGUAGES = {"en": "en_us", "zh": "cmn_hans_cn", "id": "id_id"}
-CLIPS_PER_LANGUAGE = 3
+CLIPS_PER_LANGUAGE = 8
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
 
 

@@ -115,6 +115,25 @@ async def send_text(ws: WebSocket, call: Call, kind: str, number: int,
     })
 
 
+async def wait_or_abandon(call: Call, request: asyncio.Task):
+    """Wait for a partial result, but give up if a final result becomes due.
+
+    A final result must not queue behind a partial that is still running,
+    because the partial is out of date as soon as the phrase has ended.
+    Returns the result, or None if the request was abandoned.
+    """
+    while not request.done():
+        if call.finished or call.stopped:
+            request.cancel()                       # also closes the HTTP request
+            await asyncio.gather(request, return_exceptions=True)
+            return None
+        call.wake.clear()
+        waiter = asyncio.create_task(call.wake.wait())   # set by every new chunk
+        await asyncio.wait({request, waiter}, return_when=asyncio.FIRST_COMPLETED)
+        waiter.cancel()
+    return request.result()                        # re-raises a model error, if any
+
+
 async def decode_audio(ws: WebSocket, call: Call) -> None:
     """One model request at a time per call. Finished phrases go first."""
     while True:
@@ -131,8 +150,9 @@ async def decode_audio(ws: WebSocket, call: Call) -> None:
             # fewer partials. Finals are never skipped.
             phrase = call.segmenter.current
             phrase.partial_bytes = len(phrase.pcm)
-            result = await decode(bytes(phrase.pcm))     # a copy of the audio so far
-            if phrase is call.segmenter.current:         # else the final replaces it
+            request = asyncio.create_task(decode(bytes(phrase.pcm)))   # a copy of the audio so far
+            result = await wait_or_abandon(call, request)
+            if result and phrase is call.segmenter.current:   # else the final replaces it
                 await send_text(ws, call, "partial", phrase.number, result)
         else:
             await call.wake.wait()

@@ -1,3 +1,6 @@
 fastapi
 uvicorn[standard]
 httpx
+# Only for the test scripts in scripts/
+websockets
+psutil

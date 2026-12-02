@@ -1,0 +1,62 @@
+[
+  {
+    "streams": 1,
+    "calls": 2,
+    "failedCalls": 0,
+    "firstTextMsP50": 8170,
+    "tailMsP50": 389,
+    "tailMsP95": 2411,
+    "finalLatencyMsP95": 3167,
+    "systemCpuMeanPct": 22.7,
+    "systemCpuPeakPct": 67.2,
+    "llamaCpuMeanPct": 8.6,
+    "llamaMemoryPeakMb": 1977,
+    "backendMemoryPeakMb": 67,
+    "freeMemoryMinMb": 1494
+  },
+  {
+    "streams": 2,
+    "calls": 4,
+    "failedCalls": 0,
+    "firstTextMsP50": 10774,
+    "tailMsP50": 1811,
+    "tailMsP95": 3307,
+    "finalLatencyMsP95": 4315,
+    "systemCpuMeanPct": 29.5,
+    "systemCpuPeakPct": 76.2,
+    "llamaCpuMeanPct": 15.9,
+    "llamaMemoryPeakMb": 2016,
+    "backendMemoryPeakMb": 73,
+    "freeMemoryMinMb": 1503
+  },
+  {
+    "streams": 3,
+    "calls": 6,
+    "failedCalls": 0,
+    "firstTextMsP50": 10648,
+    "tailMsP50": 821,
+    "tailMsP95": 6607,
+    "finalLatencyMsP95": 6313,
+    "systemCpuMeanPct": 32.7,
+    "systemCpuPeakPct": 86.9,
+    "llamaCpuMeanPct": 18.0,
+    "llamaMemoryPeakMb": 2088,
+    "backendMemoryPeakMb": 79,
+    "freeMemoryMinMb": 1317
+  },
+  {
+    "streams": 4,
+    "calls": 8,
+    "failedCalls": 0,
+    "firstTextMsP50": 15005,
+    "tailMsP50": 3833,
+    "tailMsP95": 7024,
+    "finalLatencyMsP95": 6998,
+    "systemCpuMeanPct": 47.4,
+    "systemCpuPeakPct": 95.5,
+    "llamaCpuMeanPct": 20.2,
+    "llamaMemoryPeakMb": 2141,
+    "backendMemoryPeakMb": 87,
+    "freeMemoryMinMb": 1066
+  }
+]
